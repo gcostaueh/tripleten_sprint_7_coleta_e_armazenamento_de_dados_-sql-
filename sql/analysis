@@ -1,0 +1,137 @@
+-- =====================================================
+-- TAREFA 1
+-- Imprima o campo company_name. Encontre o número de corridas de táxi 
+-- para cada empresa de táxi de 15 a 16 de novembro de 2017, nomeie o 
+-- campo resultante como trips_amount e imprima-o também. Classifique 
+-- os resultados pelo campo trips_amount em ordem decrescente.
+-- =====================================================
+
+SELECT
+    c.company_name,
+    COUNT(t.trip_id) AS trips_amount
+FROM cabs AS c
+INNER JOIN trips AS t
+    ON t.cab_id = c.cab_id
+WHERE CAST(t.start_ts AS DATE)
+    BETWEEN '2017-11-15' AND '2017-11-16'
+GROUP BY c.company_name
+ORDER BY trips_amount DESC;
+
+
+-- =====================================================
+-- TAREFA 2
+-- Encontre o número de corridas para cada empresa de táxi cujo nome 
+-- contém as palavras "Yellow" ou "Blue" ("Amarelo" ou "Azul", 
+-- respectivamente) de 1 a 7 de novembro de 2017. Nomeie a variável 
+-- resultante como trips_amount. Agrupe os resultados pelo campo 
+-- company_name.
+-- =====================================================
+
+SELECT
+    c.company_name,
+    COUNT(t.trip_id) AS trips_amount
+FROM cabs AS c
+INNER JOIN trips AS t
+    ON t.cab_id = c.cab_id
+WHERE 
+    (c.company_name LIKE '%Yellow%' 
+     OR c.company_name LIKE '%Blue%')
+    AND CAST(t.start_ts AS DATE)
+        BETWEEN '2017-11-01' AND '2017-11-07'
+GROUP BY c.company_name;
+
+
+-- =====================================================
+-- TAREFA 3
+-- De 1 a 7 de novembro de 2017, as empresas de táxi mais populares 
+-- foram Flash Cab e Taxi Affiliation Services. Encontre o número de 
+-- corridas para essas duas empresas e nomeie a variável resultante 
+-- como trips_amount. Junte as corridas de todas as outras empresas 
+-- no grupo "Other". Agrupe os dados por nomes de empresas de táxi. 
+-- Nomeie o campo com os nomes das empresas de táxi company. 
+-- Ordene o resultado em ordem decrescente por trips_amount.
+-- =====================================================
+
+SELECT
+    CASE
+        WHEN c.company_name = 'Flash Cab' THEN 'Flash Cab'
+        WHEN c.company_name ILIKE 'Taxi Affiliation Services%' THEN 'Taxi Affiliation Services'
+        ELSE 'Other'
+    END AS company,
+    COUNT(t.trip_id) AS trips_amount
+FROM cabs AS c
+INNER JOIN trips AS t
+    ON t.cab_id = c.cab_id
+WHERE CAST(t.start_ts AS DATE)
+    BETWEEN '2017-11-01' AND '2017-11-07'
+GROUP BY company
+ORDER BY trips_amount DESC;
+
+
+-- =====================================================
+-- TAREFA 4
+-- Recupere os identificadores dos bairros O'Hare e Loop da tabela 
+-- neighborhoods.
+-- =====================================================
+
+SELECT
+    neighborhood_id,
+    name
+FROM neighborhoods
+WHERE name IN ('O''Hare', 'Loop');
+
+
+-- =====================================================
+-- TAREFA 5
+-- Para cada hora, recupere os registros de condições climáticas da 
+-- tabela weather_records. Usando o operador CASE, divida todas as 
+-- horas em dois grupos: Bad se o campo descrição contiver as palavras 
+-- rain ou storm e Good para outros. Nomeie o campo resultante como 
+-- weather_conditions. A tabela final deve incluir dois campos: data 
+-- e hora (ts) e weather_conditions.
+-- =====================================================
+
+SELECT
+    ts,
+    CASE
+        WHEN description LIKE '%rain%' 
+          OR description LIKE '%storm%' THEN 'Bad'
+        ELSE 'Good'
+    END AS weather_conditions
+FROM weather_records;
+
+
+-- =====================================================
+-- TAREFA 6
+-- Recupere da tabela trips todas as corridas que começaram no Loop 
+-- (pickup_location_id: 50) em um sábado e terminaram em O'Hare 
+-- (dropoff_location_id: 63). Obtenha as condições meteorológicas para 
+-- cada corrida. Use o método que você aplicou na tarefa anterior. 
+-- Além disso, recupere a duração de cada corrida. Ignore corridas para 
+-- as quais os dados sobre as condições meteorológicas não estão 
+-- disponíveis.
+--
+-- As colunas da tabela devem estar na seguinte ordem:
+-- start_ts
+-- weather_conditions
+-- duration_seconds
+--
+-- Ordene por trip_id.
+-- =====================================================
+
+SELECT
+    t.start_ts,
+    CASE
+        WHEN wr.description LIKE '%rain%' 
+          OR wr.description LIKE '%storm%' THEN 'Bad'
+        ELSE 'Good'
+    END AS weather_conditions,
+    t.duration_seconds
+FROM trips AS t
+INNER JOIN weather_records AS wr
+    ON wr.ts = t.start_ts
+WHERE 
+    t.pickup_location_id = 50
+    AND t.dropoff_location_id = 63
+    AND EXTRACT(DOW FROM t.start_ts) = 6
+ORDER BY t.trip_id;
